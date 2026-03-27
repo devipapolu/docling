@@ -72,12 +72,7 @@ def _get_default_extraction_option(fmt: InputFormat) -> ExtractionFormatOption:
     the VLM extractor. This duplication will be removed when we deduplicate
     the format registry between convert/extract.
     """
-    format_to_default_backend: dict[InputFormat, Type[AbstractDocumentBackend]] = {
-        InputFormat.IMAGE: ImageDocumentBackend,
-        InputFormat.PDF: PyPdfiumDocumentBackend,
-    }
-
-    backend = format_to_default_backend.get(fmt)
+    backend = _format_to_default_backend.get(fmt)
     if backend is None:
         raise RuntimeError(f"No default extraction backend configured for {fmt}")
 
@@ -85,6 +80,12 @@ def _get_default_extraction_option(fmt: InputFormat) -> ExtractionFormatOption:
         pipeline_cls=ExtractionVlmPipeline,
         backend=backend,
     )
+
+
+_format_to_default_backend: dict[InputFormat, Type[AbstractDocumentBackend]] = {
+    InputFormat.IMAGE: ImageDocumentBackend,
+    InputFormat.PDF: PyPdfiumDocumentBackend,
+}
 
 
 class DocumentExtractor:
@@ -106,7 +107,7 @@ class DocumentExtractor:
         ] = None,
     ) -> None:
         self.allowed_formats: list[InputFormat] = (
-            allowed_formats if allowed_formats is not None else list(InputFormat)
+            allowed_formats if allowed_formats is not None else list(_format_to_default_backend.keys())
         )
         # Build per-format options with defaults, then apply any user overrides
         overrides = extraction_format_options or {}
